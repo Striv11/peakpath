@@ -1,0 +1,1 @@
+{"name": "peakpath", "description": "Self-hostable product analytics in Go: columnar event store, funnels, retention cohorts and a dashboard.", "language": "Go", "arc_days": 7, "pages": false}
