@@ -7,3 +7,10 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Built `internal/store`: dictionary-encoded columnar table, filtered Scan (binary search on sorted time), and a segment codec with zigzag-delta varints.
 - Tests: validation, filters, unsorted input, round trip, all-truncations-error, compression ratio, plus a decode fuzz target.
 - Next: WAL and segment flush with crash recovery (day 2).
+
+## 2026-12-08 — Day 2
+- Added `internal/store/wal.go` (CRC32C-framed append-only log, torn-tail truncation on open) and `db.go` (`DB`: Open/Append/Flush/Scan/Close over segments + memtable).
+- Flush is crash-safe by ordering: temp file + fsync + rename, then a new WAL with sequence+1; stale WALs (seq <= newest segment) are dropped on open, avoiding duplicates.
+- Tests: recovery after reopen, truncating the WAL at *every* byte offset recovers exactly the complete prefix and stays writable, mid-log corruption, crash between rename and WAL cleanup, leftover .tmp, corrupt segment fails Open, scans across segments+memtable.
+- Learned: a bad record mid-log discards the rest of that WAL; acceptable for now, documented in README.
+- Next: ingest API with API-key auth, batch limits, httptest per status code (day 3).

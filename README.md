@@ -20,7 +20,7 @@ Analytics queries scan a few columns across many rows, so a columnar layout wins
 ```
 Invariants: a stored event always passed validation; segments decode or fail with `ErrCorrupt` (never panic); queries are read-only.
 
-Status: the in-memory columnar table and segment codec (`internal/store`) exist; the rest follows [PLAN.md](PLAN.md).
+Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store` exist; the rest follows [PLAN.md](PLAN.md).
 
 ## Setup
 Requires Go 1.22+.
@@ -36,11 +36,12 @@ Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints
 - Standard library only: no supply-chain surface, easy to audit.
 - Dictionary-encode user and event name; delta+zigzag varint for timestamps (events arrive nearly ordered, so deltas are tiny). Tests assert >3x compression vs a naive layout.
 - Scan binary-searches the time column while data is sorted and falls back to a linear scan if out-of-order events arrive.
+- WAL records are `[len][crc32c][payload]`. On open, replay stops at the first torn or checksum-failing record and truncates there, so a crash mid-write loses only the unfinished event (a corrupt record mid-log also drops what follows it). Flush writes `seg-N.pkp.tmp`, fsyncs, renames atomically, then switches to `wal-(N+1).log`; a WAL numbered <= the newest segment is known to be flushed and is discarded on open, so a crash between rename and cleanup cannot duplicate events. `SyncWrites` trades throughput for per-append fsync.
 - Event properties are deferred to keep v1 focused on the funnel/retention core.
 
 ## Roadmap
 - [x] Columnar table, dictionary + delta encoding, segment codec (day 1)
-- [ ] WAL, flush, crash recovery
+- [x] WAL, flush, crash recovery (day 2)
 - [ ] Ingest API with API-key auth
 - [ ] Funnels, retention
 - [ ] Dashboard builder
