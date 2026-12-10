@@ -28,3 +28,10 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Tests: hand-computed 8-user fixture (wrong order, outside window, stale first attempt, steps before the start), window boundary, repeated step names, start range, out-of-order storage and timestamp ties, empty table, bad specs, endpoint status codes plus a real `store.DB` integration.
 - Learned: my first hand count of the fixture was wrong (a user doing view, buy, cart still reaches cart); the code was right and I fixed the expectation after re-deriving it.
 - Next: retention cohorts by UTC first-seen day (day 5).
+
+## 2026-12-11 — Day 5
+- Added `query.Retention`: cohorts by UTC first-seen day, N-day matrix (counts and rates), optional event filter, `from`/`to` select cohorts. Added `POST /v1/retention` (same auth/status codes as funnel).
+- Design call: first-seen is global, not clipped to `from`, so returning users are not mistaken for new ones when a range is given.
+- Tests: hand-computed 5-user fixture, event filter, range semantics, empty table/range (`[]` not null), single user, midnight boundary (23:59:59.999 vs 00:00), out-of-order storage, bad specs, endpoint status codes plus a real `store.DB` integration.
+- Learned: retention holds per-user day sets in memory; fine for v1, a streaming/columnar version is a possible stretch.
+- Next: embedded dashboard and saved dashboard definitions (day 6).

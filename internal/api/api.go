@@ -58,6 +58,7 @@ func New(sink Sink, cfg Config) (*Server, error) {
 	}
 	s.router.HandleFunc("/v1/events", s.events)
 	s.router.HandleFunc("/v1/funnel", s.funnel)
+	s.router.HandleFunc("/v1/retention", s.retention)
 	return s, nil
 }
 

@@ -20,7 +20,7 @@ Analytics queries scan a few columns across many rows, so a columnar layout wins
 ```
 Invariants: a stored event always passed validation; segments decode or fail with `ErrCorrupt` (never panic); queries are read-only.
 
-Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store`, the ingest API in `internal/api`, and funnels in `internal/query` exist; the rest follows [PLAN.md](PLAN.md).
+Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store`, the ingest API in `internal/api`, and funnels and retention in `internal/query` exist; the rest follows [PLAN.md](PLAN.md).
 
 ## Setup
 Requires Go 1.22+.
@@ -45,6 +45,15 @@ Returns `{"steps":[{"name","users","from_prev","from_first","dropped"}]}`. Same 
 
 Semantics: a user counts for the deepest step reached in order, where the whole attempt (first step to last matched step) fits in `window_ms` (inclusive; 0 = unlimited). Attempts may start at any step-1 event, so a stale early view does not hide a later successful attempt. Repeated step names need distinct events. `from`/`to` bound when a funnel may *start*; later steps can fall after `to`. Equal timestamps are ordered by storage order.
 
+## Retention API
+```
+curl -X POST localhost:8080/v1/retention -H 'X-API-Key: key1' \
+  -d '{"days":7,"event":"open","from":1700000000000}'
+```
+Returns `{"cohorts":[{"day","size","retained":[...],"rates":[...]}]}`, one row per UTC day that had new users, sorted by day; `retained[k]` is how many of the cohort were active k days later (`retained[0]` = `size`). `days` is 1-90; `event` is optional (default: any event). Same auth and error codes as funnel.
+
+Semantics: days are UTC days. A user's cohort is the day of their first stored event (of the chosen `event`), regardless of `from`; `from`/`to` only select which cohorts are reported, so a long-time user is never counted as new. Columns beyond the end of the data count zero (they are not marked as unknown).
+
 ## Demo
 Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints a signup funnel and a weekly retention table, and serves the dashboard on localhost.
 
@@ -61,7 +70,7 @@ Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints
 - [x] WAL, flush, crash recovery (day 2)
 - [x] Ingest API with API-key auth (day 3)
 - [x] Funnels (day 4)
-- [ ] Retention
+- [x] Retention (day 5)
 - [ ] Dashboard builder
 - [ ] Benchmarks and demo
 
