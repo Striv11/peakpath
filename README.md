@@ -20,7 +20,7 @@ Analytics queries scan a few columns across many rows, so a columnar layout wins
 ```
 Invariants: a stored event always passed validation; segments decode or fail with `ErrCorrupt` (never panic); queries are read-only.
 
-Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store`, and the ingest API in `internal/api` exist; the rest follows [PLAN.md](PLAN.md).
+Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store`, the ingest API in `internal/api`, and funnels in `internal/query` exist; the rest follows [PLAN.md](PLAN.md).
 
 ## Setup
 Requires Go 1.22+.
@@ -35,6 +35,15 @@ curl -X POST localhost:8080/v1/events -H 'X-API-Key: key1' \
   -d '{"events":[{"time":1700000000000,"user":"u1","name":"signup"}]}'
 ```
 `time` is Unix ms. Auth via `X-API-Key` or `Authorization: Bearer`. Responses: `202 {"accepted":n}`, `400` malformed/empty/invalid (nothing stored; the bad event index is reported), `401`, `405`, `413` (over 1000 events or 1 MiB), `500` storage failure.
+
+## Funnel API
+```
+curl -X POST localhost:8080/v1/funnel -H 'X-API-Key: key1' \
+  -d '{"steps":["view","cart","buy"],"window_ms":86400000,"from":1700000000000}'
+```
+Returns `{"steps":[{"name","users","from_prev","from_first","dropped"}]}`. Same auth as ingest; `400` for invalid specs (2-10 steps), `413`, `405`, `401`.
+
+Semantics: a user counts for the deepest step reached in order, where the whole attempt (first step to last matched step) fits in `window_ms` (inclusive; 0 = unlimited). Attempts may start at any step-1 event, so a stale early view does not hide a later successful attempt. Repeated step names need distinct events. `from`/`to` bound when a funnel may *start*; later steps can fall after `to`. Equal timestamps are ordered by storage order.
 
 ## Demo
 Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints a signup funnel and a weekly retention table, and serves the dashboard on localhost.
@@ -51,7 +60,8 @@ Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints
 - [x] Columnar table, dictionary + delta encoding, segment codec (day 1)
 - [x] WAL, flush, crash recovery (day 2)
 - [x] Ingest API with API-key auth (day 3)
-- [ ] Funnels, retention
+- [x] Funnels (day 4)
+- [ ] Retention
 - [ ] Dashboard builder
 - [ ] Benchmarks and demo
 

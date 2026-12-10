@@ -21,3 +21,10 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Tests: table-driven httptest per status code, no partial storage on rejection, storage-error path, real `store.DB` integration. Smoke-tested the binary with curl.
 - Learned: the WAL has no multi-event atomicity, so a mid-batch storage failure can leave a prefix stored; the 500 message reports the count.
 - Next: funnels (ordered steps, conversion window) with hand-computed fixtures (day 4).
+
+## 2026-12-10 — Day 4
+- Added `internal/query.Funnel`: ordered, windowed funnels over any `Scan`-able source. Per user, every step-1 event is an attempt start with greedy earliest matching; the user counts at the deepest step reached by any attempt. Output has users, from_prev, from_first and dropped per step.
+- Added `POST /v1/funnel` (auth, 400/401/405/413, 501 if the sink is not queryable).
+- Tests: hand-computed 8-user fixture (wrong order, outside window, stale first attempt, steps before the start), window boundary, repeated step names, start range, out-of-order storage and timestamp ties, empty table, bad specs, endpoint status codes plus a real `store.DB` integration.
+- Learned: my first hand count of the fixture was wrong (a user doing view, buy, cart still reaches cart); the code was right and I fixed the expectation after re-deriving it.
+- Next: retention cohorts by UTC first-seen day (day 5).

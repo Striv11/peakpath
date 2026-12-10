@@ -57,6 +57,7 @@ func New(sink Sink, cfg Config) (*Server, error) {
 		return nil, errors.New("at least one API key is required")
 	}
 	s.router.HandleFunc("/v1/events", s.events)
+	s.router.HandleFunc("/v1/funnel", s.funnel)
 	return s, nil
 }
 
