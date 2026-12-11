@@ -6,10 +6,12 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/Striv11/peakpath/internal/api"
+	"github.com/Striv11/peakpath/internal/dashboard"
 	"github.com/Striv11/peakpath/internal/store"
 )
 
@@ -31,7 +33,11 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
-	srv, err := api.New(db, api.Config{APIKeys: keys})
+	dash, err := dashboard.Open(filepath.Join(*dir, "dashboards.json"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv, err := api.New(db, api.Config{APIKeys: keys, Dashboards: dash})
 	if err != nil {
 		log.Fatalf("%v (set PEAKPATH_API_KEYS=key1,key2)", err)
 	}

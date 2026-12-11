@@ -20,7 +20,7 @@ Analytics queries scan a few columns across many rows, so a columnar layout wins
 ```
 Invariants: a stored event always passed validation; segments decode or fail with `ErrCorrupt` (never panic); queries are read-only.
 
-Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store`, the ingest API in `internal/api`, and funnels and retention in `internal/query` exist; the rest follows [PLAN.md](PLAN.md).
+Status: the columnar table, segment codec and durable `DB` (WAL + segment flush + crash recovery) in `internal/store`, the ingest API in `internal/api`, funnels and retention in `internal/query`, and the dashboard (`internal/dashboard`, embedded page) exist; the rest follows [PLAN.md](PLAN.md).
 
 ## Setup
 Requires Go 1.22+.
@@ -54,6 +54,17 @@ Returns `{"cohorts":[{"day","size","retained":[...],"rates":[...]}]}`, one row p
 
 Semantics: days are UTC days. A user's cohort is the day of their first stored event (of the chosen `event`), regardless of `from`; `from`/`to` only select which cohorts are reported, so a long-time user is never counted as new. Columns beyond the end of the data count zero (they are not marked as unknown).
 
+## Dashboard
+Open `http://127.0.0.1:8080/` and enter an API key. The page is a single embedded HTML file (no build step, no external requests) that renders funnel panels as bars and retention panels as a heat table by calling the JSON API; the key lives only in the page's memory. It is served without auth because it contains no data, with a strict CSP, and it renders all data via `textContent`.
+
+Saved dashboards are named lists of panels, persisted to `<data>/dashboards.json` (atomic temp+fsync+rename, so a crash never leaves a half-written file):
+```
+curl -X PUT localhost:8080/v1/dashboards/Growth -H 'X-API-Key: key1' -d '{"panels":[
+  {"title":"Signup funnel","type":"funnel","spec":{"steps":["signup","buy"],"window_ms":604800000}},
+  {"title":"Retention","type":"retention","spec":{"days":7}}]}'
+```
+`GET /v1/dashboards` lists, `GET`/`PUT`/`DELETE /v1/dashboards/{name}` read, replace and remove. A panel `spec` is exactly the body of `/v1/funnel` or `/v1/retention` and is validated on save. Names: 1-64 chars of letters, digits, space, `_ . -`. Limits: 100 dashboards, 50 panels each. Codes: `400` invalid, `401`, `404`, `405`, `409` (dashboard limit), `413`, `500`.
+
 ## Demo
 Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints a signup funnel and a weekly retention table, and serves the dashboard on localhost.
 
@@ -71,7 +82,7 @@ Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints
 - [x] Ingest API with API-key auth (day 3)
 - [x] Funnels (day 4)
 - [x] Retention (day 5)
-- [ ] Dashboard builder
+- [x] Dashboard and saved dashboards (day 6)
 - [ ] Benchmarks and demo
 
 ## License

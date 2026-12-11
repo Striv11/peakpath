@@ -35,3 +35,11 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Tests: hand-computed 5-user fixture, event filter, range semantics, empty table/range (`[]` not null), single user, midnight boundary (23:59:59.999 vs 00:00), out-of-order storage, bad specs, endpoint status codes plus a real `store.DB` integration.
 - Learned: retention holds per-user day sets in memory; fine for v1, a streaming/columnar version is a possible stretch.
 - Next: embedded dashboard and saved dashboard definitions (day 6).
+
+## 2026-12-12 — Day 6
+- Added `internal/dashboard`: validated, file-backed saved dashboards (funnel/retention panels whose specs are checked against the query endpoint rules). Writes are temp+fsync+rename; a failed write leaves in-memory state unchanged. Limits: 100 dashboards, 50 panels.
+- Added `/v1/dashboards` (list) and `/v1/dashboards/{name}` (GET/PUT/DELETE), key-protected, and the embedded single-file UI at `/` (bars for funnels, heat table for retention, editor for definitions). `main` stores `dashboards.json` in the data dir.
+- Security calls: page is public but data-free, strict CSP, all rendering via `textContent` (a test forbids `innerHTML`), key kept in memory only.
+- Tests: store persistence/reopen, validation table, limits, failed-persist rollback, corrupt file; endpoint lifecycle and every status code; UI headers, HEAD/POST/404. Smoke-tested the binary with curl.
+- Learned: `store.Open` deletes `*.tmp` in the data dir, which is harmless for `dashboards.json.tmp` (a leftover is just an unfinished write). The JS is not covered by automated tests (no browser in the gate).
+- Next: `peakpath demo` with 50k synthetic events, Go benchmarks for ingest and scan, README numbers (day 7).

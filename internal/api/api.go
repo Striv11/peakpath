@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Striv11/peakpath/internal/dashboard"
 	"github.com/Striv11/peakpath/internal/store"
 )
 
@@ -27,6 +28,9 @@ type Config struct {
 	MaxBatch int
 	// MaxBodyBytes caps the request body (default 1 MiB).
 	MaxBodyBytes int64
+	// Dashboards persists saved dashboard definitions. Optional: without
+	// it /v1/dashboards answers 501.
+	Dashboards *dashboard.Store
 }
 
 // Server is the HTTP handler for the peakpath API.
@@ -59,6 +63,9 @@ func New(sink Sink, cfg Config) (*Server, error) {
 	s.router.HandleFunc("/v1/events", s.events)
 	s.router.HandleFunc("/v1/funnel", s.funnel)
 	s.router.HandleFunc("/v1/retention", s.retention)
+	s.router.HandleFunc("/v1/dashboards", s.dashboards)
+	s.router.HandleFunc("/v1/dashboards/", s.dashboards)
+	s.router.HandleFunc("/", s.ui)
 	return s, nil
 }
 
