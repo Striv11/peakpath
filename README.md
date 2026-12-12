@@ -66,7 +66,25 @@ curl -X PUT localhost:8080/v1/dashboards/Growth -H 'X-API-Key: key1' -d '{"panel
 `GET /v1/dashboards` lists, `GET`/`PUT`/`DELETE /v1/dashboards/{name}` read, replace and remove. A panel `spec` is exactly the body of `/v1/funnel` or `/v1/retention` and is validated on save. Names: 1-64 chars of letters, digits, space, `_ . -`. Limits: 100 dashboards, 50 panels each. Codes: `400` invalid, `401`, `404`, `405`, `409` (dashboard limit), `413`, `500`.
 
 ## Demo
-Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints a signup funnel and a weekly retention table, and serves the dashboard on localhost.
+```
+go run ./cmd/peakpath demo                # seed, print report, serve the dashboard
+go run ./cmd/peakpath demo -serve=false   # just print the report
+```
+Seeds 50k deterministic synthetic events (`-events N`) into a temp directory, prints a signup→view→cart→buy funnel and a weekly retention table, then serves the dashboard on `-addr` with a random throwaway API key printed to the terminal. Data is deleted on exit; no network calls.
+
+## Benchmarks
+`go test ./internal/store ./internal/query -run xxx -bench .` (2-core AMD EPYC VM, Go 1.22+, indicative only):
+
+| Benchmark | Result |
+|-----------|--------|
+| Table append (memtable only) | ~64 ns/event |
+| DB append (WAL, no fsync) | ~1.6 µs/event (~600k events/s) |
+| Scan 100k rows, 10% time range | ~44 µs (binary search on time) |
+| Scan 100k rows, full | ~0.44 ms |
+| Funnel (4 steps), 50k events | ~9.6 ms |
+| Retention (7 days), 50k events | ~7.2 ms |
+
+With `-sync` every append fsyncs, so throughput is bounded by the disk, not the code.
 
 ## Design decisions & trade-offs
 - Standard library only: no supply-chain surface, easy to audit.
@@ -83,7 +101,7 @@ Planned (day 7): `go run ./cmd/peakpath demo` seeds 50k synthetic events, prints
 - [x] Funnels (day 4)
 - [x] Retention (day 5)
 - [x] Dashboard and saved dashboards (day 6)
-- [ ] Benchmarks and demo
+- [x] Benchmarks and demo (day 7)
 
 ## License
 MIT. See [LICENSE](LICENSE).

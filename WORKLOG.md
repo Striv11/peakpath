@@ -43,3 +43,10 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Tests: store persistence/reopen, validation table, limits, failed-persist rollback, corrupt file; endpoint lifecycle and every status code; UI headers, HEAD/POST/404. Smoke-tested the binary with curl.
 - Learned: `store.Open` deletes `*.tmp` in the data dir, which is harmless for `dashboards.json.tmp` (a leftover is just an unfinished write). The JS is not covered by automated tests (no browser in the gate).
 - Next: `peakpath demo` with 50k synthetic events, Go benchmarks for ingest and scan, README numbers (day 7).
+
+## 2026-12-13 — Day 7
+- Added `internal/demo` (seeded synthetic event generator, text report) and `peakpath demo` (seeds 50k events into a temp dir, prints funnel + weekly retention, serves the dashboard with a random throwaway key; `-serve=false`, `-events`, `-addr`).
+- Added benchmarks: table/WAL append, scan (time-range vs full) and funnel/retention over 50k events; numbers in README.
+- Tests: generator is deterministic, seed-sensitive and always valid; report contains expected sections and no NaN.
+- Learned: the time-range scan is ~10x faster than full scan thanks to binary search, as designed; WAL append without fsync is ~1.6 µs.
+- Next: plan complete. Stretch ideas added to PLAN.md (streaming retention, event properties, compaction).
